@@ -1,8 +1,9 @@
 name: CI
 
 # Runs for pull requests, for pushes to main (the Docker image workflow follows it), and for a release (workflow_call).
-# Dependabot's pull requests are skipped (each job has the same `if`). A skipped job counts as passed for branch protection, and the update is
-# tested here once it is merged to main.
+# Dependabot's pull requests run every job like any other. They used to be skipped, but a skipped matrix job reports one check named `test`, not
+# `test (1)` to `test (3)`, so the required checks never appeared and no Dependabot pull request could be merged, while an update that was never
+# tested looked green.
 on:
   pull_request:
   push:
@@ -18,7 +19,6 @@ concurrency:
 # With it unset (or deleted) they run on GitHub-hosted runners, so CI keeps working when the lab server is off.
 jobs:
   check:
-    if: github.actor != 'dependabot[bot]'
     runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
     steps:
       - uses: actions/checkout@v7
@@ -31,7 +31,6 @@ jobs:
       - run: npm run lint
 
   test:
-    if: github.actor != 'dependabot[bot]'
     runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
     services:
       postgres:
@@ -60,7 +59,6 @@ jobs:
 
   # The build, the server's own tests on PostgreSQL (they start the whole server), and the Node-only tests.
   build:
-    if: github.actor != 'dependabot[bot]'
     runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
     services:
       postgres:
